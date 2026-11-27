@@ -53,7 +53,8 @@ int main ()
     Node* node = _DEG(_ADD(_VAR('x'), _DEG(_ADD(_DEG(_VAR('x'), _NUM(2)), _NUM(1)), _NUM(0.5))), _LOG(_ADD(_DEG(_VAR('x'), _NUM(2)), _NUM(1)), _NUM(_EXP)));
     Node* node_diff = Diff (node);
     AllReduction (node_diff);
-    DiffDump (node_diff);
+    GraphDump (node_diff);
+    LatexDump (node_diff);
 }
 
 
@@ -210,7 +211,7 @@ void AddZero (Node* node)
         AddZero (node->left);
     if (node->right != NULL)
         AddZero (node->right);
-    if (node->data.op != ADD) return;
+    if (!(node->data.op == ADD || node->data.op == SUB)) return;
 
     Node* node_left = NULL;
     Node* node_right = NULL;

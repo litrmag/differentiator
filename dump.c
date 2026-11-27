@@ -1,19 +1,19 @@
 #include "dump.h"
 
-void DiffDump (Node* node)
+void GraphDump (Node* node)
 {
     FILE* diff_dump = fopen ("diff_dump.txt", "w");
     fprintf (diff_dump, "digraph G{\nrankdir = TB;\n");
     fprintf (diff_dump, "node[fontsize = 14];\n");
     int ind = 0;
-    NodeDump (node, &ind, diff_dump);
+    GraphNodeDump (node, &ind, diff_dump);
     fprintf (diff_dump, "}");
     fclose (diff_dump);
     system ("dot -Tpng diff_dump.txt -o diff.png");
 
 }
 
-int NodeDump (Node* node, int* index, FILE* diff_dump)
+int GraphNodeDump (Node* node, int* index, FILE* diff_dump)
 {
     int node_id = *index;
     char* color_data = GenerateColor (node);
@@ -48,12 +48,12 @@ int NodeDump (Node* node, int* index, FILE* diff_dump)
     (*index)++;
     if (node->left)
     {
-        int left_node_id = NodeDump(node->left, index, diff_dump);
+        int left_node_id = GraphNodeDump(node->left, index, diff_dump);
         fprintf (diff_dump, "%d->%d;\n", node_id, left_node_id);
     }
     if (node->right)
     {
-        int right_node_id = NodeDump(node->right, index, diff_dump);
+        int right_node_id = GraphNodeDump(node->right, index, diff_dump);
         fprintf (diff_dump, "%d->%d;\n", node_id, right_node_id);
     }
     return node_id;
@@ -98,4 +98,86 @@ char* GenerateColor (Node* node)
     char *color = (char*)calloc(64, sizeof(char));
     sprintf (color, "%.3g %.3g %.3g", h, s, v);
     return color;
+}
+
+void LatexDump (Node* node)
+{
+    FILE* latex_dump = fopen ("latex_dump.tex", "w");
+    fprintf (latex_dump,    "\\documentclass[12pt]{article}\n"
+                            "\\usepackage[utf8]{inputenc}\n"
+                            "\\usepackage[T2A]{fontenc}\n"
+                            "\\usepackage[russian]{babel}\n"
+                            "\\usepackage{amsmath}\n"
+                            "\\usepackage{breqn}\n\n"
+                            "\\begin{document}\n"
+                            "\\begin{dmath*}\n");
+    LatexNodeDump (node, latex_dump);
+
+    fprintf (latex_dump, "\n\\end{dmath*}\n"
+                         "\\end{document}\n");
+
+    fclose (latex_dump);
+
+}
+
+#define _PRINT_INFIX(oper) fprintf (latex_dump, "(");\
+                        LatexNodeDump (node->left, latex_dump);\
+                        fprintf (latex_dump, oper);\
+                        LatexNodeDump (node->right, latex_dump);\
+                        fprintf (latex_dump, ")")
+#define _PRINT_UN(oper1, oper2) fprintf (latex_dump, oper1);\
+                        LatexNodeDump (node->left, latex_dump);\
+                        fprintf (latex_dump, oper2);\
+                        break
+#define _TEX(val) fprintf (latex_dump, val)
+#define _DUMP_L LatexNodeDump (node->left, latex_dump)
+#define _DUMP_R LatexNodeDump (node->right, latex_dump)
+
+void LatexNodeDump (Node* node, FILE* latex_dump)
+{
+    if (node == NULL)
+        return;
+    switch (node->type)
+    {
+        case NUM : fprintf (latex_dump, "%g", node->data.num); break;
+        case VAR : fprintf (latex_dump, "%c", node->data.var); break;
+        case OP  :
+            switch (node->data.op)
+            {
+                case ADD    : _PRINT_INFIX(" + "); break;
+                case SUB    : _PRINT_INFIX(" - "); break;
+                case MUL    : _PRINT_INFIX(" \\cdot "); break;
+                case DIV    : _TEX ("\\frac{");
+                                _DUMP_L;
+                                _TEX ("}{");
+                                _DUMP_R;
+                                _TEX ("}");
+                                break;
+                case LOG    : _TEX ("\\log_{");
+                                _DUMP_R;
+                                _TEX("}(");
+                                _DUMP_L;
+                                _TEX(")");
+                                break;
+                case DEG    : _TEX ("{");
+                                _DUMP_L;
+                                _TEX ("}^{");
+                                _DUMP_R;
+                                _TEX ("}");
+                                break;
+
+                case SIN    : _PRINT_UN("\\sin\\left(", "\\right)");
+                case COS    : _PRINT_UN("\\cos\\left(", "\\right)");
+                case TG     :_PRINT_UN("\\tan\\left(", "\\right)");
+                case CTG    : _PRINT_UN("\\cot\\left(", "\\right)");
+                case SH     : _PRINT_UN("\\sinh\\left(", "\\right)");
+                case CH     : _PRINT_UN("\\cosh\\left(", "\\right)");
+                case TH     : _PRINT_UN("\\tanh\\left(", "\\right)");
+                case CTH    : _PRINT_UN("\\coth\\left(", "\\right)");
+                case ARCSIN : _PRINT_UN("\\arcsin\\left(", "\\right)");
+                case ARCCOS : _PRINT_UN("\\arccos\\left(", "\\right)");
+                case ARCTG  : _PRINT_UN("\\arctan\\left(", "\\right)");
+                case ARCCTG : _PRINT_UN("\\operatorname{arccot}\\left(", "\\right)");
+            }
+    }
 }
